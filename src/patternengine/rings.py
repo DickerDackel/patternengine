@@ -13,6 +13,9 @@ type EmitSource = Iterator[Emit]
 type Vector = glm.vec2 | Sequence[float, float]
 
 
+__all__ = ['Disk', 'EmitSource', 'Line', 'Point', 'Rectangle', 'Ring']
+
+
 class Ring:
     """A generator for emit coordinates.
 

@@ -11,6 +11,9 @@ from patternengine.poms import POMS, MutatorStack
 from patternengine.rings import _arc_cycle
 
 
+__all__ = ['BulletSource', 'Factory', 'Fan', 'Heartbeat', 'Stack']
+
+
 class Heartbeat:
     """A generator for emit signals to be used with ``BulletSource``
 
