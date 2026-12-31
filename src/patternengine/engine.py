@@ -7,11 +7,10 @@ from itertools import cycle
 from pgcooldown import Cooldown
 from glm import vec2
 
-from patternengine.poms import POMS, MutatorStack
 from patternengine.rings import _arc_cycle
 
 
-__all__ = ['BulletSource', 'Factory', 'Fan', 'Heartbeat', 'Stack']
+__all__ = ['BulletSource', 'Fan', 'Heartbeat', 'Stack']
 
 
 class Heartbeat:
@@ -95,58 +94,6 @@ class BulletSource:
         return res
 
 
-class Factory:
-    """A bullet pattern factory.
-
-    :param bullet_source: A preconfigured bullet source.  See above.
-    :parm sprite_factory: A callback that creates a sprite from a position and momentum vector.
-    :param poms: Optional (P)osition, (O)rientation, (M)omentum and (S)pin object for the Factory.
-
-    The `Factory` will take the emit signals from a `BulletSource` and call a
-    sprite factory for every emitted bullet.
-
-    The sprite factory will receive a position and a momentum vector from the
-    Factory.  By default, the position vector of the Ring will be centered at
-    `(0, 0)`.  If the Factory has a POMS attribute (see below), its position
-    will be added to the position vector from the `Ring`.
-
-    The momentum vector will be normalized (set to length 0), and needs to be
-    scaled up with the required bullet speed by the sprite factory.  If the
-    `Factory` has a `POMS` attribute with `orientation`, the momentum vector
-    for the bullet will be rotated by that amount.
-
-    If the `Factory` has a `POMS` attribute with momentum, that is passed as
-    `factory_momentum` kwarg to the sprite factory.
-
-    To pre-configure a sprite factory, use a partial that feeds in all
-    required settings, or write a an appropriate wrapper function.
-
-    Besides a `POMS`, the `Factory` will also accept a list of mutators that
-    can modify the `POMS` e.g. move or rotate the Factory across the screen.
-    """
-
-    def __init__(self, bullet_source, sprite_factory, poms=None, mutators=None):
-        self.bullet_source = bullet_source
-        self.sprite_factory = sprite_factory
-        self.poms = poms if poms else POMS(vec2(), 0, vec2(), 0)
-        self.mutators = MutatorStack()
-        if mutators:
-            for m in mutators:
-                self.mutators.add(m)
-
-    def update(self, dt):
-        self.mutators.run(dt)
-
-        angle = glm.radians(self.poms.orientation)
-
-        for position, momentum in next(self.bullet_source):
-            if angle:
-                position = glm.rotate(position, angle)
-                momentum = glm.rotate(momentum, angle)
-            self.sprite_factory(position + self.poms.position,
-                                momentum, factory_momentum=self.poms.momentum)
-
-
 class Stack:
     """Stack an emitted ring.
 
@@ -156,27 +103,38 @@ class Stack:
     :param gain: The factor to upscale the momentum for each level in the
         stack.  The higher the gain, the further the emitted bullets spread
         out along their flight path.
+    :param exponential: If the gain is applied exponential or constant (see below)
 
-    Pass the `Stack` instance to the `Factory` instead of the `BulletSource`.
+    The `Stack` instance replaces the `BulletSource` as interface.
 
-    Instead of increasing the emit frequency of a ring, to release a stack of
-    bullets, this class can be used.
-
-    It gets one emit from a bullet source and replicates it a given number of
-    times.  Since all emitted bullets in a stack would have been the same
-    speed and thus be placed exactly on top of each other, a speed gain factor
-    is introduced, that scales the momentum of each level in the stack up by a
-    small amount.
+    For every bullet the `bullet_source` emits, the `Stack` will will instead
+    launch `height` bullets from the same position, each with a slight offset
+    in momentum.
 
     This results in a stack of bullets that emit from a single point, but then
-    spread out in the direction of their momentum.  See `pe-demo 01` for an
-    example.
+    spread out in the direction of their momentum.
+
+    There are two methods the `gain` can be applied.
+
+    The default works like _compound interest_ in finance, where the gain **
+    stack index is multiplied with the momentum.  A good value here would be
+    1.05, scaling every bullet in the stack 5% higher than the previous one.
+
+    The other method just multiplies the gain with the stack index and adds
+    that to the momentum.  The comparable amount of gain to the above method
+    would be 0.05, but the comparability breaks apart the higher the stack
+    grows.
     """
 
-    def __init__(self, bullet_source, height, gain):
+    def __init__(self,
+                 bullet_source: BulletSource,
+                 height: int = 3,
+                 gain: float = 1.0,
+                 exponential: bool = True) -> Generator[list[tuple[vec2, vec2]]]:
         self.bullet_source = bullet_source
         self.height = height
         self.gain = gain
+        self.exponential = exponential
 
     def __iter__(self):
         return self
@@ -184,9 +142,17 @@ class Stack:
     def __next__(self):
         res = []
         for position, momentum in next(self.bullet_source):
+            nrm = glm.normalize(momentum)
+
             for i in range(self.height):
-                gain = self.gain ** i
-                res.append((vec2(position), momentum * gain))
+                if self.exponential:
+                    gain = self.gain ** i
+                    print(f'{gain=}')
+                    res.append((vec2(position), momentum * gain))
+                else:
+                    print(f'{self.gain * i=}')
+                    gain = i * self.gain * nrm
+                    res.append((vec2(position), momentum + gain))
         return res
 
 
