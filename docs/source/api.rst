@@ -17,3 +17,9 @@ Rings
 .. autoclass:: patternengine.Line
 .. autoclass:: patternengine.Disk
 .. autoclass:: patternengine.Rectangle
+
+Complex Bullet Sources
+^^^^^^^^^^^^^^^^^^^^^^
+
+.. autoclass:: patternengine.Stack
+.. autoclass:: patternengine.Fan

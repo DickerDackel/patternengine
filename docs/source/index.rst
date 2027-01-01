@@ -7,8 +7,6 @@ patternengine - Bullet Hell Patterns for Shmups
    introduction
    overview
    api
-   demo-helpers
-   demo-helpers-api
    glossary
    ai-policy
    license

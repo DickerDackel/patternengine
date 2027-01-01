@@ -4,6 +4,10 @@ Overview
 patternengine is a library to create bullet hell style bullet patterns for
 :term:`shmups`.
 
+.. note: For actual usage examples, look at the `patternengine-cookbook`_ project.
+
+.. _patternengine-cookbook: https://github.com/dickerdackel/patternengine-cookbook
+
 Since these patterns can become quite complex, the responsibilities for
 emitting bullets is separate into different parts:
 
